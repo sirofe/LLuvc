@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LLuvc</string>
+
+    <string name="brand_title">LLuvc</string>
+    <string name="brand_subtitle">USB 摄像头直推 · 三路</string>
+
+    <string name="section_capture">采集</string>
+    <string name="section_http">推流</string>
+
+    <string name="label_channel">配置与预览通道</string>
+    <string name="add_channel">+ 添加通道</string>
+    <string name="remove_channel">−</string>
+    <string name="channel_number">通道 %1$d</string>
+    <string name="confirm_remove">删除通道 %1$d？</string>
+    <string name="remove_explanation">这一路的采集和推流将停止。</string>
+
+    <string name="label_device">摄像头</string>
+    <string name="label_format">分辨率</string>
+    <string name="label_fps">帧率</string>
+    <string name="switch_stream">开始采集</string>
+    <string name="switch_stream_stop">停止采集</string>
+    <string name="switch_preview">在头显里看画面（费电，默认关）</string>
+
+    <string name="switch_auto_start">打开应用后自动开始传画面</string>
+    <string name="switch_auto_launch">插入摄像头时自动打开应用</string>
+    <string name="switch_battery_keep_alive">切到别的应用后继续传画面</string>
+    <string name="switch_battery_keep_alive_hint">PICO / Quest 建议在系统设置里允许本应用后台运行</string>
+
+    <string name="http_port_hint">端口</string>
+    <string name="http_apply_port">应用</string>
+    <string name="http_urls_title">可访问地址（点按复制）</string>
+    <string name="http_cleartext_hint">画面只在同一局域网里用 http 明文传送，没有加密。只有连着同一个路由器的设备能打开。</string>
+    <string name="http_running">推流服务运行中 · 端口 %1$d · 客户端 %2$d</string>
+    <string name="http_stopped">推流服务未运行 · 端口 %1$d</string>
+    <string name="http_no_urls">暂无可用地址</string>
+    <string name="http_copied">已复制到剪贴板</string>
+    <string name="http_group_lan">局域网（推荐）</string>
+    <string name="http_group_local">仅本机</string>
+    <string name="http_group_other">其他内网</string>
+
+    <string name="status_ready">系统就绪</string>
+    <string name="status_no_device">未检测到 UVC 设备</string>
+    <string name="status_no_uvc_but_usb">已连接 %1$d 个 USB 设备，但未识别为 UVC（请看 logcat LLuvc）</string>
+    <string name="status_uvc_listed">已发现 %1$s · 打开采集开关以授权并连接</string>
+    <string name="status_waiting_permission">等待 USB 授权…</string>
+    <string name="status_permission_denied">USB 授权被拒绝</string>
+    <string name="status_open_failed">打开设备失败</string>
+    <string name="status_no_stream_format">该设备没有可用的 MJPEG 格式</string>
+    <string name="status_resolutions_ready">已就绪 · %1$d 种分辨率</string>
+    <string name="status_streaming">采集中 · %1$dx%2$d · %3$d fps</string>
+    <string name="status_streaming_yuv">采集中 · %1$dx%2$d · %3$d fps · YUV→MJPEG</string>
+    <string name="status_idle">已停止采集</string>
+    <string name="status_select_device">请先选择摄像头</string>
+    <string name="status_fps">订阅 %1$d · 帧 %2$d</string>
+    <string name="status_channel_in_use">该相机已分配给其它通道</string>
+
+    <string name="notify_channel_name">正在传画面</string>
+    <string name="notify_channel_desc">传画面时显示，避免切到别的应用后被系统关掉</string>
+    <string name="notify_title">LLuvc</string>
+    <string name="notify_stop">停止</string>
+
+    <string name="usb_permission_requested">请允许访问 USB 摄像头</string>
+    <string name="quit">退出</string>
+</resources>

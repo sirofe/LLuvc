@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.LLuvc" parent="Theme.MaterialComponents.NoActionBar">
+        <item name="android:windowBackground">#121216</item>
+        <item name="android:statusBarColor">#121216</item>
+        <item name="android:navigationBarColor">#121216</item>
+        <item name="android:textColorPrimary">#E8E8EE</item>
+        <item name="android:textColorSecondary">#9696A2</item>
+        <item name="colorPrimary">#5AB4FF</item>
+        <item name="colorAccent">#46C88C</item>
+    </style>
+
+    <style name="ChannelCard">
+        <item name="android:background">#1C1C22</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+    </style>
+</resources>
