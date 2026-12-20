@@ -12,8 +12,8 @@ android {
         // PICO 4 / Quest 2/3 均为 Android 10+；minSdk 29 保证 USB Host 与 scoped storage 行为一致
         minSdk = 29
         targetSdk = 32
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
