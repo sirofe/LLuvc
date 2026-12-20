@@ -20,6 +20,12 @@ data class StreamFormat(
 /** 三路通道的运行时状态。 */
 class ChannelSlot(val index: Int) {
 
+    /**
+     * 通道是否已添加（在界面里出现过）。
+     * 与 device 无关：先添加通道、后插摄像头，地址也要能显示。
+     */
+    var enabled: Boolean = false
+
     /** 当前分配的相机。 */
     var device: UsbDevice? = null
 

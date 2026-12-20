@@ -40,6 +40,30 @@ class ChannelManager(private val context: Context) {
     /** 已启用通道对应的原生通道号（0 起）。 */
     fun activeChannelIndices(): List<Int> = activeSlots().map { it.index }
 
+    /**
+     * 已添加的通道号（0 起），与是否分配了摄像头无关。
+     *
+     * 对齐上游 visibleChannels：默认就有通道 0。
+     * 地址列表用它生成 —— 先添加通道、后插摄像头，地址也能显示。
+     */
+    fun enabledChannelIndices(): List<Int> {
+        val list = slots.filter { it.enabled }.map { it.index }.toMutableList()
+        if (list.isEmpty()) {
+            // 兜底：界面至少有一路，地址列表不该是空的
+            list.add(0)
+        }
+        return list
+    }
+
+    /** 把通道标记为已添加。 */
+    fun enableChannel(index: Int) {
+        if (index in slots.indices) slots[index].enabled = true
+    }
+
+    /** 通道是否已添加。 */
+    fun isChannelEnabled(index: Int): Boolean =
+        index in slots.indices && (slots[index].enabled || index == 0)
+
     /** 某设备是否已被别的通道占用。 */
     fun isDeviceInUse(device: UsbDevice, exceptChannel: Int): Boolean =
         slots.any { it.index != exceptChannel && it.device?.deviceName == device.deviceName }
@@ -69,16 +93,20 @@ class ChannelManager(private val context: Context) {
         val connection = manager.openDevice(device)
             ?: return context.getString(R.string.status_open_failed, "USB 连接被拒绝")
 
+        // PICO 系列常给出 interfaceCount == 0 的 UsbDevice，Java 侧拿不到接口列表，
+        // 但 native 可以从 fd 读配置描述符、自己找出 streaming 接口。
+        // 因此这里「拿不到接口」不算失败，只把能拿到的都认领上。
         val streaming = UvcDeviceFinder.streamingInterface(device)
-        if (streaming == null) {
-            connection.close()
-            return context.getString(R.string.status_no_stream_format)
-        }
-
-        // 认领 streaming 接口（alt 0）；具体 alt 由 native 在开流时切换
-        if (!connection.claimInterface(streaming, true)) {
-            connection.close()
-            return context.getString(R.string.status_open_failed, "无法认领接口")
+        if (streaming != null) {
+            // 认领 streaming 接口（alt 0）；具体 alt 由 native 在开流时切换
+            if (!connection.claimInterface(streaming, true)) {
+                connection.close()
+                return context.getString(R.string.status_open_failed, "无法认领接口")
+            }
+        } else {
+            // 没有接口信息时就认领所有 video class 接口（和原版做法一致）
+            UvcDeviceFinder.claimVideoInterfaces(connection, device)
+            Log.i(TAG, "ch=$channel 设备未暴露接口列表（interfaceCount=${device.interfaceCount}），交给 native 解析描述符")
         }
 
         slot.device = device

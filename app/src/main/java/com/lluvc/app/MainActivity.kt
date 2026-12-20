@@ -395,13 +395,20 @@ class MainActivity : AppCompatActivity() {
             return false
         }
 
-        val index = cards.size
+        // 取第一个还没启用的槽位。不能用 cards.size —— 删除中间的通道后
+        // 它会指向一个已经用过的槽位。
+        val index = (0 until ChannelManager.MAX_CHANNELS)
+            .firstOrNull { !manager.slot(it).enabled } ?: return false
+
         val view = LayoutInflater.from(this)
             .inflate(R.layout.item_channel, channelHost, false)
 
         val binder = ChannelCardBinder(index, view)
         cards.add(binder)
         channelHost.addView(view)
+
+        // 标记通道已添加（地址列表按这个生成，与是否插了摄像头无关）
+        manager.enableChannel(index)
 
         binder.bind()
         btnAddChannel.isEnabled = cards.size < ChannelManager.MAX_CHANNELS
@@ -420,28 +427,51 @@ class MainActivity : AppCompatActivity() {
             .setMessage(getString(R.string.remove_explanation))
             .setPositiveButton(R.string.remove_channel) { _, _ ->
                 manager.stopChannel(index)
-                manager.slot(index).clearAssignment()
 
-                // 后面的通道前移，编号保持连续（对齐上游）
-                for (i in index until ChannelManager.MAX_CHANNELS - 1) {
-                    val next = manager.slot(i + 1)
-                    val cur = manager.slot(i)
-                    if (next.device != null) {
-                        // 每个槽位的 native 通道号是固定的，无法把会话搬走且保持 fd 有效；
-                        // 这里只移交「选择」信息，会话由 assignDevice 重新建立。
-                        cur.device = next.device
-                        cur.deviceTag = next.deviceTag
-                        cur.modes = next.modes
-                        cur.selectedMode = next.selectedMode
-                        cur.selectedFps = next.selectedFps
-                        cur.status = next.status
-                        next.clearAssignment()
+                // 先记下后面还有哪些通道（用 enabled 判断，不看有没有分配设备），
+                // 然后把它们整体前移一格，编号保持连续。
+                val tail = mutableListOf<Int>()
+                for (i in index + 1 until ChannelManager.MAX_CHANNELS) {
+                    if (manager.slot(i).enabled) tail.add(i)
+                }
+
+                // 清掉被删的那一路
+                manager.slot(index).clearAssignment()
+                manager.slot(index).enabled = false
+
+                // 依次把 tail 里的通道搬到 index 开始的槽位
+                for (offset in tail.indices) {
+                    val from = tail[offset]
+                    val to = index + offset
+                    if (from == to) continue
+
+                    val src = manager.slot(from)
+                    val dst = manager.slot(to)
+
+                    dst.device = src.device
+                    dst.deviceTag = src.deviceTag
+                    dst.modes = src.modes
+                    dst.selectedMode = src.selectedMode
+                    dst.selectedFps = src.selectedFps
+                    dst.status = src.status
+                    dst.enabled = true
+
+                    src.clearAssignment()
+                    src.enabled = false
+                }
+
+                // 清掉 tail 占过但没被搬走（已经空出来）的槽位
+                for (i in index + tail.size until ChannelManager.MAX_CHANNELS) {
+                    if (manager.slot(i).enabled) {
+                        manager.slot(i).clearAssignment()
+                        manager.slot(i).enabled = false
                     }
                 }
 
-                // 重新建会话并按原选择恢复开流
-                for (i in index until ChannelManager.MAX_CHANNELS - 1) {
+                // 给搬过来的通道重新建会话（native 通道号跟着槽位走）
+                for (i in index until ChannelManager.MAX_CHANNELS) {
                     val cur = manager.slot(i)
+                    if (!cur.enabled) continue
                     val device = cur.device ?: continue
                     val err = manager.assignDevice(i, device)
                     if (err == null && cur.selectedMode != null) {
@@ -459,20 +489,21 @@ class MainActivity : AppCompatActivity() {
         cards.forEach { channelHost.removeView(it.view) }
         cards.clear()
 
-        val assigned = manager.activeSlots()
-        if (assigned.isEmpty()) {
-            addChannelInternal()
-        } else {
-            assigned.forEach { _ -> addChannelInternal() }
-            cards.forEachIndexed { i, card ->
-                val slot = manager.slot(i)
-                if (slot.device != null) {
-                    card.refreshDevices(UvcDeviceFinder.findUvcDevices(this))
-                    card.refreshFormats()
-                    card.refreshState()
-                }
-            }
+        // 按「已添加的通道」重建，不要求分配了摄像头。
+        // 不能走 addChannelInternal —— 它会去找「第一个未启用」的槽位，
+        // 而这里要用的正是已经启用的那些。
+        val enabled = manager.enabledChannelIndices()
+        for (idx in enabled) {
+            val view = LayoutInflater.from(this)
+                .inflate(R.layout.item_channel, channelHost, false)
+
+            val binder = ChannelCardBinder(idx, view)
+            cards.add(binder)
+            channelHost.addView(view)
+            manager.enableChannel(idx)
+            binder.bind()
         }
+
         btnAddChannel.isEnabled = cards.size < ChannelManager.MAX_CHANNELS
         refreshUrlList()
     }
@@ -509,12 +540,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshUrlList() {
-        val channels = manager.activeChannelIndices().map { it + 1 }
-        val endpoints = if (channels.isEmpty()) {
-            emptyList()
-        } else {
-            http.accessEndpoints(channels)
-        }
+        // 地址列表按「已添加的通道」生成，不要求通道已分配摄像头。
+        // 否则先插摄像头但还没选设备时，地址列表是空的。
+        val channels = manager.enabledChannelIndices().map { it + 1 }
+        val endpoints = http.accessEndpoints(channels)
 
         if (endpoints.isEmpty()) {
             spinnerUrl.adapter = ArrayAdapter(
